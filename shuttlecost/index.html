@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuttlecost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,500;0,700;1,800&display=swap" rel="stylesheet">
+<style>
+  :root { --green:#1D9533; --blue:#0B50A1; --charcoal:#1F2427; --bg:#f2f5f7; --card:#fff; --ink:#1F2427; --muted:#5d6870; --line:#dde3e8; --accent:#0B50A1; --owe:#0B50A1; --owed:#1D9533;
+    --font:"Swiss 721 BT","Swiss 721","Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.4 var(--font); background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(var(--blue) 0 55%, var(--green) 55% 100%); color:#fff; }
+  header div { max-width:720px; margin:0 auto; padding:22px 16px; display:flex; align-items:center; gap:14px; }
+  .logo { width:56px; height:56px; flex:none; }
+  h1 sup { font-size:.3em; vertical-align:top; line-height:1; margin-left:2px; font-weight:400; }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { margin:0; font-size:56px; line-height:1; font-weight:800; text-transform:uppercase; letter-spacing:.01em; color:#fff; }
+  header .sub { color:#fff; margin:0; font-size:15px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  section { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--blue); border-radius:4px; padding:16px; margin-bottom:16px; }
+  h2 { margin:0 0 12px; font-size:19px; font-weight:800; font-style:italic; text-transform:uppercase; letter-spacing:.03em; color:var(--blue); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); flex:1; min-width:140px; }
+  input { font:inherit; color:var(--ink); padding:8px 10px; border:1px solid #b9c3cb; border-radius:4px; width:100%; }
+  input:focus, textarea:focus { outline:2px solid var(--green); outline-offset:-1px; }
+  .player { display:grid; grid-template-columns:1fr 110px 36px; gap:8px; margin-bottom:8px; align-items:center; }
+  .head { font-size:13px; color:var(--muted); margin-bottom:4px; }
+  button { font:inherit; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border:2px solid var(--green); color:var(--green); background:#fff; border-radius:4px; padding:7px 12px; cursor:pointer; }
+  button:hover { background:var(--green); color:#fff; }
+  .rm { padding:6px 0; color:var(--muted); border-color:var(--line); }
+  .rm:hover { background:var(--charcoal); border-color:var(--charcoal); }
+  th { background:var(--charcoal); color:#fff !important; text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
+  th { font-size:13px; color:var(--muted); font-weight:500; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .owe { color:var(--owe); font-weight:600; }
+  .owed { color:var(--owed); font-weight:600; }
+  .stats { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:14px; margin-bottom:12px; }
+  .stats b { color:var(--ink); }
+  ul { margin:0; padding-left:20px; }
+  li { margin-bottom:4px; }
+  .err { color:var(--owe); }
+</style>
+</head>
+<body>
+<header><div>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" fill="#fff">
+    <circle cx="32" cy="52" r="10"/>
+    <path d="M22 40 L6 6 L18 4 L26 36 Z"/>
+    <path d="M28 38 L25 3 L39 3 L36 38 Z"/>
+    <path d="M38 36 L46 4 L58 6 L42 40 Z"/>
+  </svg>
+  <h1>Shuttlecost<sup>®</sup></h1>
+</div></header>
+<main>
+
+  <section>
+    <h2>Tube</h2>
+    <div class="row">
+      <label>Tube cost ($)<input id="cost" type="number" min="0" step="0.01" value="33"></label>
+      <label>Birds in tube<input id="count" type="number" min="1" step="1" value="20"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Attendees</h2>
+    <details style="margin-bottom:12px">
+      <summary style="cursor:pointer;color:var(--accent)">Paste a sign-up list</summary>
+      <textarea id="paste" rows="8" placeholder="1. Jeff (no food)&#10;2. Tru&#10;..." style="width:100%;margin:8px 0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
+      <button id="import" type="button">Replace attendees with pasted names</button>
+      <span id="importMsg" class="sub" style="margin-left:8px"></span>
+    </details>
+    <div class="player head"><span>Name</span><span>Birds lost</span><span></span></div>
+    <div id="players"></div>
+    <button id="add" type="button">+ Add person</button>
+  </section>
+
+  <section id="results"></section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const playersEl = $('players');
+const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2);
+
+function addPlayer(name = '', lost = 0) {
+  const row = document.createElement('div');
+  row.className = 'player';
+  row.innerHTML = '<input class="name" placeholder="Name" aria-label="Name">' +
+    '<input class="lost" type="number" min="0" step="1" aria-label="Birds lost">' +
+    '<button class="rm" type="button" aria-label="Remove">✕</button>';
+  row.querySelector('.name').value = name;
+  row.querySelector('.lost').value = lost;
+  row.querySelector('.rm').onclick = () => { row.remove(); render(); };
+  playersEl.appendChild(row);
+}
+
+function settle(balances) {
+  // balances in cents: positive = owes, negative = is owed.
+  // Best-fit: each debtor (largest first) pays the one creditor whose remaining credit covers the whole debt
+  // most tightly; only if no creditor can cover it is the payment split, largest creditor first.
+  const debtors = balances.filter(b => b.cents > 0).map(b => ({ ...b })).sort((a, b) => b.cents - a.cents);
+  const creditors = balances.filter(b => b.cents < 0).map(b => ({ ...b, cents: -b.cents }));
+  const payments = [];
+  for (const d of debtors) {
+    while (d.cents > 0) {
+      const open = creditors.filter(c => c.cents > 0);
+      if (!open.length) break;
+      const fits = open.filter(c => c.cents >= d.cents).sort((x, y) => x.cents - y.cents);
+      const c = fits.length ? fits[0] : open.sort((x, y) => y.cents - x.cents)[0];
+      const amt = Math.min(d.cents, c.cents);
+      payments.push({ from: d.name, to: c.name, cents: amt });
+      d.cents -= amt;
+      c.cents -= amt;
+    }
+  }
+  return payments;
+}
+
+function render() {
+  const out = $('results');
+  const cost = parseFloat($('cost').value);
+  const count = parseInt($('count').value, 10);
+  const people = [...playersEl.children].map((r, i) => ({
+    name: r.querySelector('.name').value.trim() || 'Player ' + (i + 1),
+    lost: Math.max(0, parseInt(r.querySelector('.lost').value, 10) || 0),
+  }));
+
+  if (!(cost >= 0) || !(count > 0)) { out.innerHTML = '<p class="err">Enter a tube cost and a bird count above 0.</p>'; return; }
+  if (!people.length) { out.innerHTML = '<p class="err">Add at least one attendee.</p>'; return; }
+
+  const perBird = cost / count;
+  const totalLost = people.reduce((s, p) => s + p.lost, 0);
+  const totalCents = Math.round(totalLost * perBird * 100);
+  const n = people.length;
+
+  // Equal split in whole cents; leftover cents go to the first people so the total balances exactly.
+  const baseShare = Math.floor(totalCents / n);
+  let extra = totalCents - baseShare * n;
+  const balances = people.map(p => {
+    const share = baseShare + (extra-- > 0 ? 1 : 0);
+    const credit = Math.round(p.lost * perBird * 100);
+    return { name: p.name, lost: p.lost, share, credit, cents: share - credit };
+  });
+  const payments = settle(balances);
+
+  const rows = balances.map(b => {
+    const cls = b.cents > 0 ? 'owe' : b.cents < 0 ? 'owed' : '';
+    const label = b.cents > 0 ? 'owes ' + money(b.cents / 100) : b.cents < 0 ? 'is owed ' + money(-b.cents / 100) : 'even';
+    return `<tr><td>${esc(b.name)}</td><td class="num">${b.lost}</td><td class="num">${money(b.credit / 100)}</td><td class="num">${money(b.share / 100)}</td><td class="num ${cls}">${label}</td></tr>`;
+  }).join('');
+
+  const pay = payments.length
+    ? '<ul>' + payments.map(p => `<li><b>${esc(p.from)}</b> pays <b>${esc(p.to)}</b> ${money(p.cents / 100)}</li>`).join('') + '</ul>'
+    : '<p class="sub">Nothing to settle.</p>';
+
+  out.innerHTML = `
+    <h2>Results</h2>
+    <div class="stats">
+      <span>Price per bird: <b>${money(perBird)}</b></span>
+      <span>Birds lost: <b>${totalLost}</b></span>
+      <span>Total lost: <b>${money(totalCents / 100)}</b></span>
+      <span>Even share: <b>${money(totalCents / n / 100)}</b> each</span>
+    </div>
+    <table>
+      <thead><tr><th>Name</th><th class="num">Lost</th><th class="num">Their birds</th><th class="num">Share</th><th class="num">Balance</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <h2 style="margin-top:16px">Who pays whom</h2>${pay}`;
+}
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+// Numbered lines only ("1. Jeff (no food)"); parentheticals are dropped, blank slots skipped, and parsing stops at a "Waitlist" heading.
+function parseNames(text) {
+  const names = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (/waitlist/i.test(line)) break;
+    const m = line.match(/^\s*\d+\s*[.)]\s*(.*)$/);
+    if (!m) continue;
+    const name = m[1].replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+    if (name) names.push(name);
+  }
+  return names;
+}
+
+$('import').onclick = () => {
+  const names = parseNames($('paste').value);
+  if (!names.length) { $('importMsg').textContent = 'No names found.'; return; }
+  playersEl.innerHTML = '';
+  names.forEach(n => addPlayer(n, 0));
+  $('importMsg').textContent = `Loaded ${names.length} names.`;
+  render();
+};
+
+$('add').onclick =() => { addPlayer(); render(); };
+document.addEventListener('input', render);
+addPlayer('Person A', 1); addPlayer('Person B', 3); addPlayer('Person C', 0);
+render();
+</script>
+</body>
+</html>
